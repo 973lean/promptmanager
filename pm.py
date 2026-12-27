@@ -14,7 +14,7 @@ import json, os, platform, re, secrets, ssl, subprocess, sys, threading, time, u
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-VERSION = "1.4.6"
+VERSION = "1.4.7"
 REPO_RAW = os.environ.get("PM_UPDATE_URL", "https://raw.githubusercontent.com/973lean/promptmanager/main/")
 RELEASE = os.environ.get("PM_RELEASE_URL", "https://github.com/973lean/promptmanager/releases/latest/download/")
 FROZEN = getattr(sys, "frozen", False)  # running as PromptManager.exe
@@ -71,12 +71,15 @@ def save_settings(s: dict):
 def espanso_match_dir() -> Path:
     if os.environ.get("ESPANSO_DIR"):
         return Path(os.environ["ESPANSO_DIR"]).expanduser() / "match"
-    try:
-        out = subprocess.run(["espanso", "path", "config"], capture_output=True, text=True, timeout=5).stdout.strip()
-        if out:
-            return Path(out) / "match"
-    except Exception:
-        pass
+    # Windows looks in the app's own folder first, so running "espanso" there could launch a downloaded
+    # installer named espanso.exe. The real command is espanso.cmd, so go straight to the default folder.
+    if platform.system() != "Windows":
+        try:
+            out = subprocess.run(["espanso", "path", "config"], capture_output=True, text=True, timeout=5).stdout.strip()
+            if out:
+                return Path(out) / "match"
+        except Exception:
+            pass
     home = Path.home()
     base = {
         "Darwin": home / "Library/Application Support/espanso",
